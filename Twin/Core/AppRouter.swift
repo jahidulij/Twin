@@ -22,7 +22,6 @@ final class AppRouter: ObservableObject {
     @Published var tab: AppTab = .home
     @Published var pending: PendingPrompt?
     @Published var pendingTopic: String?
-    @Published var showVoice = false
 
 
     func ask(_ text: String, autoSend: Bool) {
