@@ -1,0 +1,197 @@
+import SwiftUI
+
+
+struct HomeView: View {
+    @EnvironmentObject var router: AppRouter
+    @EnvironmentObject var chat: ChatViewModel
+    @EnvironmentObject var library: LibraryStore
+    @State private var translateText = ""
+
+
+    private let upcoming: [(String, String, String)] = [
+        ("Voice Assistant", "mic", "Milestone 7"),
+        ("Recent Searches", "magnifyingglass", "Milestone 9"),
+        ("Daily News", "newspaper", "Milestone 10"),
+        ("AI Updates", "sparkles", "Milestone 10"),
+        ("Saved Articles", "doc.text", "Milestone 10"),
+        ("Favorite Games", "gamecontroller", "Milestone 12")
+    ]
+
+
+    private var recentPrompts: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for message in chat.messages.reversed() where message.role == .user {
+            if seen.insert(message.text).inserted {
+                result.append(message.text)
+            }
+            if result.count == 3 { break }
+        }
+        return result
+    }
+
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    summaryCard
+                    learningCard
+                    recentChatsCard
+                    bookmarksCard
+                    tipCard
+                    translateCard
+                    upcomingCard
+                }
+                .padding()
+            }
+            .navigationTitle("Home")
+        }
+    }
+
+
+    private var summaryCard: some View {
+        Card(title: "Today's Summary", icon: "sun.max") {
+            Text(HomeContent.greeting(hour: Calendar.current.component(.hour, from: Date())))
+                .font(.title2.bold())
+            Text(Date.now.formatted(date: .complete, time: .omitted))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            HStack {
+                stat(chat.messages.count, "Messages")
+                stat(library.saved.count, "Bookmarks")
+                stat(library.memories.count, "Memories")
+            }
+        }
+    }
+
+
+    private var learningCard: some View {
+        Card(title: "Continue Learning", icon: "graduationcap") {
+            ForEach(HomeContent.topicsOfDay(), id: \.self) { topic in
+                row(topic, icon: "book") {
+                    router.ask(HomeContent.learningPrompt(for: topic), autoSend: true)
+                }
+            }
+        }
+    }
+
+
+    private var recentChatsCard: some View {
+        Card(title: "Recent Chats", icon: "bubble.left.and.bubble.right") {
+            if recentPrompts.isEmpty {
+                Text("No chats yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("Open Chat") { router.tab = .chat }
+                    .buttonStyle(.bordered)
+            } else {
+                ForEach(recentPrompts, id: \.self) { prompt in
+                    row(prompt, icon: "arrow.uturn.left") {
+                        router.ask(prompt, autoSend: false)
+                    }
+                }
+            }
+        }
+    }
+
+
+    private var bookmarksCard: some View {
+        Card(title: "Bookmarks", icon: "bookmark") {
+            if library.saved.isEmpty {
+                Text("Long-press a message in Chat and tap Bookmark.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(library.saved.prefix(3))) { item in
+                    row(item.text, icon: "bookmark.fill") {
+                        router.tab = .library
+                    }
+                }
+            }
+        }
+    }
+
+
+    private var tipCard: some View {
+        Card(title: "QA Tip of the Day", icon: "checkmark.seal") {
+            Text(HomeContent.tipOfDay())
+                .font(.body)
+        }
+    }
+
+
+    private var translateCard: some View {
+        Card(title: "Quick Translate", icon: "character.bubble") {
+            TextField("Text to translate", text: $translateText, axis: .vertical)
+                .lineLimit(1...3)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: 8) {
+                Button("To Bangla") { translate(toBangla: true) }
+                Button("To English") { translate(toBangla: false) }
+            }
+            .buttonStyle(.bordered)
+            .disabled(translateText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+
+    private var upcomingCard: some View {
+        Card(title: "Coming Soon", icon: "clock") {
+            ForEach(upcoming, id: \.0) { item in
+                HStack(spacing: 10) {
+                    Image(systemName: item.1)
+                        .frame(width: 22)
+                    Text(item.0)
+                    Spacer(minLength: 0)
+                    Text(item.2)
+                        .font(.caption)
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+
+    private func translate(toBangla: Bool) {
+        let text = translateText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        translateText = ""
+        router.ask(HomeContent.translatePrompt(text, toBangla: toBangla), autoSend: true)
+    }
+
+
+    private func stat(_ value: Int, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text("\(value)")
+                .font(.title3.bold())
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+
+    private func row(_ text: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .foregroundStyle(.tint)
+                    .frame(width: 22)
+                Text(text)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

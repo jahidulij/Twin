@@ -4,7 +4,8 @@ import SwiftUI
 struct ChatView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var library: LibraryStore
-    @StateObject private var vm = ChatViewModel()
+    @EnvironmentObject var router: AppRouter
+    @EnvironmentObject var vm: ChatViewModel
 
 
     var body: some View {
@@ -51,9 +52,7 @@ struct ChatView: View {
                         .background(Color(.secondarySystemBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     Button {
-                        let provider = settings.makeProvider()
-                        let system = settings.systemPrompt(memory: library.memoryContext())
-                        Task { await vm.send(provider: provider, system: system) }
+                        send()
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 34))
@@ -75,6 +74,23 @@ struct ChatView: View {
                     .disabled(vm.messages.isEmpty)
                 }
             }
+            .onAppear { consumePending() }
+            .onChange(of: router.pending) { _, _ in consumePending() }
         }
+    }
+
+
+    private func consumePending() {
+        guard let pending = router.pending else { return }
+        router.pending = nil
+        vm.input = pending.text
+        if pending.autoSend { send() }
+    }
+
+
+    private func send() {
+        let provider = settings.makeProvider()
+        let system = settings.systemPrompt(memory: library.memoryContext())
+        Task { await vm.send(provider: provider, system: system) }
     }
 }
