@@ -65,6 +65,13 @@ struct ChatView: View {
             .navigationTitle(settings.provider.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        router.showVoice = true
+                    } label: {
+                        Image(systemName: "waveform")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         vm.clear()

@@ -10,7 +10,6 @@ struct HomeView: View {
 
 
     private let upcoming: [(String, String, String)] = [
-        ("Voice Assistant", "mic", "Milestone 7"),
         ("Recent Searches", "magnifyingglass", "Milestone 9"),
         ("Daily News", "newspaper", "Milestone 10"),
         ("AI Updates", "sparkles", "Milestone 10"),
@@ -37,6 +36,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     summaryCard
+                    voiceCard
                     learningCard
                     recentChatsCard
                     bookmarksCard
@@ -64,6 +64,17 @@ struct HomeView: View {
                 stat(library.saved.count, "Bookmarks")
                 stat(library.memories.count, "Memories")
             }
+        }
+    }
+
+
+    private var voiceCard: some View {
+        Card(title: "Voice Assistant", icon: "mic") {
+            Text("Talk to Twin hands-free. Speak over it to interrupt.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button("Start Voice Chat") { router.showVoice = true }
+                .buttonStyle(.borderedProminent)
         }
     }
 

@@ -13,18 +13,24 @@ final class ChatViewModel: ObservableObject {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
         input = ""
+        do {
+            _ = try await ask(text, provider: provider, system: system)
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
+
+    func ask(_ text: String, provider: any AIProvider, system: String) async throws -> String {
         errorText = nil
         messages.append(ChatMessage(role: .user, text: text))
         ChatStore.save(messages)
         isSending = true
         defer { isSending = false }
-        do {
-            let reply = try await provider.reply(to: messages, system: system)
-            messages.append(ChatMessage(role: .assistant, text: reply))
-            ChatStore.save(messages)
-        } catch {
-            errorText = error.localizedDescription
-        }
+        let reply = try await provider.reply(to: messages, system: system)
+        messages.append(ChatMessage(role: .assistant, text: reply))
+        ChatStore.save(messages)
+        return reply
     }
 
 
