@@ -13,6 +13,9 @@ final class AppSettings: ObservableObject {
     @Published var language: ResponseLanguage {
         didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
     }
+    @Published var useMemory: Bool {
+        didSet { UserDefaults.standard.set(useMemory, forKey: "useMemory") }
+    }
 
 
     init() {
@@ -20,6 +23,7 @@ final class AppSettings: ObservableObject {
         provider = ProviderKind(rawValue: d.string(forKey: "provider") ?? "") ?? .apple
         length = ResponseLength(rawValue: d.string(forKey: "length") ?? "") ?? .short
         language = ResponseLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .auto
+        useMemory = d.object(forKey: "useMemory") as? Bool ?? true
     }
 
 
@@ -46,8 +50,8 @@ final class AppSettings: ObservableObject {
     }
 
 
-    var systemPrompt: String {
-        SystemPrompt.build(length: length, language: language)
+    func systemPrompt(memory: String) -> String {
+        SystemPrompt.build(length: length, language: language, memory: useMemory ? memory : "")
     }
 
 

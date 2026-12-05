@@ -58,11 +58,16 @@ enum ResponseLanguage: String, CaseIterable, Identifiable {
 
 
 enum SystemPrompt {
-    static func build(length: ResponseLength, language: ResponseLanguage) -> String {
-        [
+    static func build(length: ResponseLength, language: ResponseLanguage, memory: String = "") -> String {
+        var parts = [
             "You are Twin, a personal assistant. Be precise, intelligent, practical and professional. No filler, no motivational speeches, no unnecessary words. If a short answer is enough, give only a short answer.",
             length.instruction,
             language.instruction
-        ].joined(separator: " ")
+        ]
+        let trimmed = memory.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            parts.append("Known facts about the user. Use them only when relevant and never recite them unprompted:\n" + trimmed)
+        }
+        return parts.joined(separator: " ")
     }
 }

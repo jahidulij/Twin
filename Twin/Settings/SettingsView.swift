@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var library: LibraryStore
 
 
     var body: some View {
@@ -28,6 +29,15 @@ struct SettingsView: View {
                             Text(item.label).tag(item)
                         }
                     }
+                }
+
+
+                Section {
+                    Toggle("Use memories in chat", isOn: $settings.useMemory)
+                } header: {
+                    Text("Memory")
+                } footer: {
+                    Text("\(library.memories.count) memories saved. Manage them in the Library tab.")
                 }
 
 

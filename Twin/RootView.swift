@@ -6,6 +6,8 @@ struct RootView: View {
         TabView {
             ChatView()
                 .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right") }
+            LibraryView()
+                .tabItem { Label("Library", systemImage: "books.vertical") }
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
@@ -16,4 +18,5 @@ struct RootView: View {
 #Preview {
     RootView()
         .environmentObject(AppSettings())
+        .environmentObject(LibraryStore())
 }

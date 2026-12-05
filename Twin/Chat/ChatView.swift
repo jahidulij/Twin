@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ChatView: View {
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var library: LibraryStore
     @StateObject private var vm = ChatViewModel()
 
 
@@ -50,9 +51,9 @@ struct ChatView: View {
                         .background(Color(.secondarySystemBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     Button {
-                        Task {
-                            await vm.send(provider: settings.makeProvider(), system: settings.systemPrompt)
-                        }
+                        let provider = settings.makeProvider()
+                        let system = settings.systemPrompt(memory: library.memoryContext())
+                        Task { await vm.send(provider: provider, system: system) }
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 34))
