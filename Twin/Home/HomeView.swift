@@ -5,6 +5,7 @@ struct HomeView: View {
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var chat: ChatViewModel
     @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var lessons: LessonStore
     @State private var translateText = ""
 
 
@@ -59,6 +60,7 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
             HStack {
                 stat(chat.messages.count, "Messages")
+                stat(lessons.lessons.count, "Lessons")
                 stat(library.saved.count, "Bookmarks")
                 stat(library.memories.count, "Memories")
             }
@@ -69,8 +71,8 @@ struct HomeView: View {
     private var learningCard: some View {
         Card(title: "Continue Learning", icon: "graduationcap") {
             ForEach(HomeContent.topicsOfDay(), id: \.self) { topic in
-                row(topic, icon: "book") {
-                    router.ask(HomeContent.learningPrompt(for: topic), autoSend: true)
+                row(topic, icon: lessons.lesson(for: topic) == nil ? "book" : "checkmark.circle") {
+                    router.learn(topic)
                 }
             }
         }

@@ -7,6 +7,8 @@ struct TwinApp: App {
     @StateObject private var library = LibraryStore()
     @StateObject private var router = AppRouter()
     @StateObject private var chat = ChatViewModel()
+    @StateObject private var lessons = LessonStore()
+    @StateObject private var learn = LearnViewModel()
 
 
     var body: some Scene {
@@ -16,6 +18,8 @@ struct TwinApp: App {
                 .environmentObject(library)
                 .environmentObject(router)
                 .environmentObject(chat)
+                .environmentObject(lessons)
+                .environmentObject(learn)
         }
     }
 }

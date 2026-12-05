@@ -4,6 +4,7 @@ import Foundation
 enum AppTab: Hashable {
     case home
     case chat
+    case learn
     case library
     case settings
 }
@@ -20,10 +21,17 @@ struct PendingPrompt: Equatable {
 final class AppRouter: ObservableObject {
     @Published var tab: AppTab = .home
     @Published var pending: PendingPrompt?
+    @Published var pendingTopic: String?
 
 
     func ask(_ text: String, autoSend: Bool) {
         pending = PendingPrompt(text: text, autoSend: autoSend)
         tab = .chat
+    }
+
+
+    func learn(_ topic: String) {
+        pendingTopic = topic
+        tab = .learn
     }
 }

@@ -13,6 +13,9 @@ struct RootView: View {
             ChatView()
                 .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right") }
                 .tag(AppTab.chat)
+            LearnView()
+                .tabItem { Label("Learn", systemImage: "graduationcap") }
+                .tag(AppTab.learn)
             LibraryView()
                 .tabItem { Label("Library", systemImage: "books.vertical") }
                 .tag(AppTab.library)
@@ -30,4 +33,6 @@ struct RootView: View {
         .environmentObject(LibraryStore())
         .environmentObject(AppRouter())
         .environmentObject(ChatViewModel())
+        .environmentObject(LessonStore())
+        .environmentObject(LearnViewModel())
 }
