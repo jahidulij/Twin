@@ -79,7 +79,7 @@ final class GameStore: ObservableObject {
     func summary(_ kind: GameKind) -> String {
         let current = stat(kind)
         switch kind {
-        case .ticTacToe:
+        case .ticTacToe, .chess:
             return current.plays == 0 ? "Not played yet" : "Won \(current.wins) of \(current.plays)"
         case .memory:
             guard let best = current.best else { return "Not played yet" }
@@ -87,10 +87,10 @@ final class GameStore: ObservableObject {
         case .game2048, .snake:
             guard let best = current.best else { return "Not played yet" }
             return "Best: \(best)"
-        case .sudoku:
+        case .sudoku, .wordSearch:
             guard let best = current.best else { return "Not played yet" }
             return "Best: \(Clock.text(best))"
-        case .quiz:
+        case .quiz, .trivia:
             guard let best = current.best else { return "Not played yet" }
             return "Best: \(best)%"
         }

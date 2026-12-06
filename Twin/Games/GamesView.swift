@@ -42,7 +42,7 @@ struct GamesView: View {
                     }
                 }
             } footer: {
-                Text("All games work offline. Swipe right on a game to favorite it.")
+                Text("Swipe right on a game to favorite it. AI Trivia needs a provider; the rest work offline.")
             }
         }
         .navigationTitle("Games")
@@ -67,6 +67,12 @@ struct GameHost: View {
             SnakeView()
         case .quiz:
             QuizView()
+        case .wordSearch:
+            WordSearchView()
+        case .trivia:
+            TriviaView()
+        case .chess:
+            ChessView()
         }
     }
 }
