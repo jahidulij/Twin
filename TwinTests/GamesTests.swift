@@ -110,7 +110,8 @@ final class GamesTests: XCTestCase {
         XCTAssertTrue(game.move(.right))
         XCTAssertEqual(game.grid[3][3], 8)
         XCTAssertTrue(game.move(.up))
-        XCTAssertEqual(game.grid[0][3], 8)
+        XCTAssertEqual(game.grid[0][3], 4)
+        XCTAssertEqual(game.grid[1][3], 8)
     }
 
     func testNoChangeReturnsFalse() {
