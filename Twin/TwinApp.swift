@@ -12,6 +12,7 @@ struct TwinApp: App {
     @StateObject private var history = SearchHistory()
     @StateObject private var news = NewsStore()
     @StateObject private var sports = SportsStore()
+    @StateObject private var games = GameStore()
 
     var body: some Scene {
         WindowGroup {
@@ -26,6 +27,7 @@ struct TwinApp: App {
                 .environmentObject(history)
                 .environmentObject(news)
                 .environmentObject(sports)
+                .environmentObject(games)
         }
     }
 }

@@ -8,14 +8,11 @@ struct HomeView: View {
     @EnvironmentObject var history: SearchHistory
     @EnvironmentObject var news: NewsStore
     @EnvironmentObject var sports: SportsStore
+    @EnvironmentObject var games: GameStore
     @State private var translateText = ""
     @State private var showSearch = false
     @State private var searchSeed = ""
     @State private var path = NavigationPath()
-
-    private let upcoming: [(String, String, String)] = [
-        ("Favorite Games", "gamecontroller", "Milestone 12")
-    ]
 
     private var recentPrompts: [String] {
         var seen = Set<String>()
@@ -40,12 +37,12 @@ struct HomeView: View {
                     sportsCard
                     aiCard
                     learningCard
+                    gamesCard
                     recentChatsCard
                     bookmarksCard
                     savedArticlesCard
                     tipCard
                     translateCard
-                    upcomingCard
                 }
                 .padding()
             }
@@ -77,6 +74,12 @@ struct HomeView: View {
             }
             .navigationDestination(for: Article.self) { article in
                 ArticleView(article: article)
+            }
+            .navigationDestination(for: GamesRoute.self) { _ in
+                GamesView()
+            }
+            .navigationDestination(for: GameKind.self) { kind in
+                GameHost(kind: kind)
             }
             .sheet(isPresented: $showSearch) {
                 SearchView(initialQuery: searchSeed)
@@ -197,6 +200,18 @@ struct HomeView: View {
         }
     }
 
+    private var gamesCard: some View {
+        Card(title: "Games", icon: "gamecontroller") {
+            ForEach(games.ordered()) { kind in
+                row("\(kind.title) · \(games.summary(kind))", icon: kind.icon) {
+                    path.append(kind)
+                }
+            }
+            Button("All Games") { path.append(GamesRoute()) }
+                .buttonStyle(.bordered)
+        }
+    }
+
     @ViewBuilder
     private func headlines(for category: NewsCategory) -> some View {
         let list = Array(news.articles(for: category).prefix(3))
@@ -295,22 +310,6 @@ struct HomeView: View {
             }
             .buttonStyle(.bordered)
             .disabled(translateText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-    }
-
-    private var upcomingCard: some View {
-        Card(title: "Coming Soon", icon: "clock") {
-            ForEach(upcoming, id: \.0) { item in
-                HStack(spacing: 10) {
-                    Image(systemName: item.1)
-                        .frame(width: 22)
-                    Text(item.0)
-                    Spacer(minLength: 0)
-                    Text(item.2)
-                        .font(.caption)
-                }
-                .foregroundStyle(.secondary)
-            }
         }
     }
 
