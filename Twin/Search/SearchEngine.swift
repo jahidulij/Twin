@@ -1,6 +1,5 @@
 import Foundation
 
-
 enum SearchCategory: String, CaseIterable, Identifiable, Sendable {
     case chat
     case document
@@ -8,10 +7,9 @@ enum SearchCategory: String, CaseIterable, Identifiable, Sendable {
     case project
     case bookmark
     case lesson
-
+    case article
 
     var id: String { rawValue }
-
 
     var label: String {
         switch self {
@@ -21,9 +19,9 @@ enum SearchCategory: String, CaseIterable, Identifiable, Sendable {
         case .project: return "Projects"
         case .bookmark: return "Bookmarks"
         case .lesson: return "Lessons"
+        case .article: return "Saved Articles"
         }
     }
-
 
     var icon: String {
         switch self {
@@ -33,18 +31,18 @@ enum SearchCategory: String, CaseIterable, Identifiable, Sendable {
         case .project: return "folder"
         case .bookmark: return "bookmark"
         case .lesson: return "graduationcap"
+        case .article: return "newspaper"
         }
     }
 }
-
 
 enum SearchTarget: Equatable, Sendable {
     case message(UUID)
     case memory(UUID)
     case saved(UUID)
     case lesson(String)
+    case article(String)
 }
-
 
 struct SearchResult: Identifiable, Equatable, Sendable {
     let id: String
@@ -56,20 +54,16 @@ struct SearchResult: Identifiable, Equatable, Sendable {
     let target: SearchTarget
 }
 
-
 enum SearchEngine {
     static let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-
 
     static func terms(_ query: String) -> [String] {
         query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
     }
 
-
     static func matches(_ text: String, terms: [String]) -> Bool {
         !terms.isEmpty && terms.allSatisfy { text.range(of: $0, options: options) != nil }
     }
-
 
     static func snippet(_ text: String, terms: [String]) -> String {
         let flat = text.replacingOccurrences(of: "\n", with: " ")
@@ -84,7 +78,6 @@ enum SearchEngine {
         }
         return String(flat.prefix(120))
     }
-
 
     static func score(title: String, body: String, terms: [String]) -> Int {
         var total = 0
@@ -103,19 +96,18 @@ enum SearchEngine {
         return total
     }
 
-
     static func search(
         query: String,
         messages: [ChatMessage],
         memories: [MemoryItem],
         saved: [SavedItem],
         lessons: [Lesson],
+        articles: [Article] = [],
         limit: Int = 100
     ) -> [SearchResult] {
         let terms = terms(query)
         guard !terms.isEmpty else { return [] }
         var results: [SearchResult] = []
-
 
         for message in messages where matches(message.text, terms: terms) {
             let title = message.role == .user ? "You" : "Twin"
@@ -129,7 +121,6 @@ enum SearchEngine {
                 target: .message(message.id)
             ))
         }
-
 
         var seenDocuments = Set<String>()
         for message in messages.reversed() {
@@ -148,7 +139,6 @@ enum SearchEngine {
             ))
         }
 
-
         for item in memories where matches(item.text, terms: terms) {
             let isProject = item.kind == .project
             results.append(SearchResult(
@@ -162,7 +152,6 @@ enum SearchEngine {
             ))
         }
 
-
         for item in saved where matches(item.text, terms: terms) {
             let title = item.isPrompt ? "Bookmarked prompt" : "Bookmarked response"
             results.append(SearchResult(
@@ -175,7 +164,6 @@ enum SearchEngine {
                 target: .saved(item.id)
             ))
         }
-
 
         for lesson in lessons {
             let body = [lesson.what, lesson.why, lesson.fun].joined(separator: "\n")
@@ -191,6 +179,19 @@ enum SearchEngine {
             ))
         }
 
+        for article in articles {
+            let haystack = article.title + "\n" + article.snippet + "\n" + article.source
+            guard matches(haystack, terms: terms) else { continue }
+            results.append(SearchResult(
+                id: "article-\(article.id)",
+                category: .article,
+                title: article.title,
+                snippet: article.snippet.isEmpty ? article.source : snippet(article.snippet, terms: terms),
+                date: article.date,
+                score: score(title: article.title, body: article.snippet, terms: terms),
+                target: .article(article.id)
+            ))
+        }
 
         results.sort {
             if $0.score != $1.score { return $0.score > $1.score }

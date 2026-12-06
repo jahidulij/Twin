@@ -1,35 +1,30 @@
 import SwiftUI
 
-
 struct SearchView: View {
     @EnvironmentObject var chat: ChatViewModel
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var lessons: LessonStore
+    @EnvironmentObject var news: NewsStore
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var history: SearchHistory
     @Environment(\.dismiss) private var dismiss
-
 
     @State private var query: String
     @State private var results: [SearchResult] = []
     @State private var filter: SearchCategory?
 
-
     init(initialQuery: String = "") {
         _query = State(initialValue: initialQuery)
     }
-
 
     private var trimmed: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-
     private var visible: [SearchResult] {
         guard let filter else { return results }
         return results.filter { $0.category == filter }
     }
-
 
     var body: some View {
         NavigationStack {
@@ -55,7 +50,8 @@ struct SearchView: View {
                         messages: chat.messages,
                         memories: library.memories,
                         saved: library.saved,
-                        lessons: lessons.lessons
+                        lessons: lessons.lessons,
+                        articles: news.saved
                     )
                     results = found
                     if let current = filter, !found.contains(where: { $0.category == current }) {
@@ -64,7 +60,6 @@ struct SearchView: View {
                 }
         }
     }
-
 
     @ViewBuilder
     private var content: some View {
@@ -87,14 +82,13 @@ struct SearchView: View {
         }
     }
 
-
     @ViewBuilder
     private var recents: some View {
         if history.items.isEmpty {
             ContentUnavailableView(
                 "Search everything",
                 systemImage: "magnifyingglass",
-                description: Text("Chats, notes, projects, bookmarks, lessons and documents.")
+                description: Text("Chats, notes, projects, bookmarks, lessons, documents and saved articles.")
             )
         } else {
             List {
@@ -127,7 +121,6 @@ struct SearchView: View {
         }
     }
 
-
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -148,7 +141,6 @@ struct SearchView: View {
         }
     }
 
-
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
@@ -160,7 +152,6 @@ struct SearchView: View {
         }
         .buttonStyle(.plain)
     }
-
 
     private func row(_ result: SearchResult) -> some View {
         Button {
@@ -190,7 +181,6 @@ struct SearchView: View {
         .buttonStyle(.plain)
     }
 
-
     private func open(_ result: SearchResult) {
         history.add(query)
         let searched = trimmed
@@ -203,6 +193,8 @@ struct SearchView: View {
             router.openLibrary(mode: .saved, query: searched)
         case .lesson(let topic):
             router.learn(topic)
+        case .article:
+            router.openNews(.saved)
         }
         dismiss()
     }
