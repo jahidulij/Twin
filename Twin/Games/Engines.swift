@@ -1,39 +1,5 @@
 import Foundation
 
-enum GameKind: String, CaseIterable, Identifiable, Codable, Hashable, Sendable {
-    case ticTacToe
-    case memory
-    case game2048
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .ticTacToe: return "Tic Tac Toe"
-        case .memory: return "Memory"
-        case .game2048: return "2048"
-        }
-    }
-
-    var blurb: String {
-        switch self {
-        case .ticTacToe: return "Beat the computer or play a friend."
-        case .memory: return "Match every pair in the fewest moves."
-        case .game2048: return "Swipe to merge tiles up to 2048."
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .ticTacToe: return "xmark.square"
-        case .memory: return "brain.head.profile"
-        case .game2048: return "number.square"
-        }
-    }
-
-    var lowerIsBetter: Bool { self == .memory }
-}
-
 struct GamesRoute: Hashable {}
 
 // MARK: Tic Tac Toe

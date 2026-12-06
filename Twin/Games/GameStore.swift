@@ -84,9 +84,15 @@ final class GameStore: ObservableObject {
         case .memory:
             guard let best = current.best else { return "Not played yet" }
             return "Best: \(best) moves"
-        case .game2048:
+        case .game2048, .snake:
             guard let best = current.best else { return "Not played yet" }
             return "Best: \(best)"
+        case .sudoku:
+            guard let best = current.best else { return "Not played yet" }
+            return "Best: \(Clock.text(best))"
+        case .quiz:
+            guard let best = current.best else { return "Not played yet" }
+            return "Best: \(best)%"
         }
     }
 

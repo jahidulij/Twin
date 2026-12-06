@@ -61,6 +61,12 @@ struct GameHost: View {
             MemoryView()
         case .game2048:
             Game2048View()
+        case .sudoku:
+            SudokuView()
+        case .snake:
+            SnakeView()
+        case .quiz:
+            QuizView()
         }
     }
 }
