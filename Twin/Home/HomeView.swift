@@ -1,25 +1,19 @@
 import SwiftUI
-
-
 struct HomeView: View {
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var chat: ChatViewModel
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var lessons: LessonStore
     @EnvironmentObject var history: SearchHistory
+    @EnvironmentObject var news: NewsStore
     @State private var translateText = ""
     @State private var showSearch = false
     @State private var searchSeed = ""
-
-
+    @State private var path = NavigationPath()
     private let upcoming: [(String, String, String)] = [
-        ("Daily News", "newspaper", "Milestone 10"),
-        ("AI Updates", "sparkles", "Milestone 10"),
-        ("Saved Articles", "doc.text", "Milestone 10"),
+        ("Sports", "sportscourt", "Milestone 11"),
         ("Favorite Games", "gamecontroller", "Milestone 12")
     ]
-
-
     private var recentPrompts: [String] {
         var seen = Set<String>()
         var result: [String] = []
@@ -31,18 +25,19 @@ struct HomeView: View {
         }
         return result
     }
-
-
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 16) {
                     summaryCard
                     searchCard
                     voiceCard
+                    newsCard
+                    aiCard
                     learningCard
                     recentChatsCard
                     bookmarksCard
+                    savedArticlesCard
                     tipCard
                     translateCard
                     upcomingCard
@@ -51,7 +46,12 @@ struct HomeView: View {
             }
             .navigationTitle("Home")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        path.append(NewsSelection.category(.world))
+                    } label: {
+                        Image(systemName: "newspaper")
+                    }
                     Button {
                         openSearch("")
                     } label: {
@@ -59,19 +59,33 @@ struct HomeView: View {
                     }
                 }
             }
+            .navigationDestination(for: NewsSelection.self) { selection in
+                NewsView(initial: selection)
+            }
+            .navigationDestination(for: Article.self) { article in
+                ArticleView(article: article)
+            }
             .sheet(isPresented: $showSearch) {
                 SearchView(initialQuery: searchSeed)
             }
+            .task {
+                await news.refresh(.world)
+                await news.refresh(.ai)
+            }
+            .onAppear { consumeNews() }
+            .onChange(of: router.pendingNews) { _, _ in consumeNews() }
         }
     }
-
-
+    private func consumeNews() {
+        guard let selection = router.pendingNews else { return }
+        router.pendingNews = nil
+        path = NavigationPath()
+        path.append(selection)
+    }
     private func openSearch(_ seed: String) {
         searchSeed = seed
         showSearch = true
     }
-
-
     private var summaryCard: some View {
         Card(title: "Today's Summary", icon: "sun.max") {
             Text(HomeContent.greeting(hour: Calendar.current.component(.hour, from: Date())))
@@ -87,8 +101,6 @@ struct HomeView: View {
             }
         }
     }
-
-
     private var searchCard: some View {
         Card(title: "Search", icon: "magnifyingglass") {
             Button {
@@ -112,8 +124,6 @@ struct HomeView: View {
             }
         }
     }
-
-
     private var voiceCard: some View {
         Card(title: "Voice Assistant", icon: "mic") {
             Text("Talk to Twin hands-free. Speak over it to interrupt.")
@@ -123,8 +133,52 @@ struct HomeView: View {
                 .buttonStyle(.borderedProminent)
         }
     }
-
-
+    private var newsCard: some View {
+        Card(title: "Daily News", icon: "newspaper") {
+            headlines(for: .world)
+            Button("Open News") { path.append(NewsSelection.category(.world)) }
+                .buttonStyle(.bordered)
+        }
+    }
+    private var aiCard: some View {
+        Card(title: "AI Updates", icon: "sparkles") {
+            headlines(for: .ai)
+            Button("More AI news") { path.append(NewsSelection.category(.ai)) }
+                .buttonStyle(.bordered)
+        }
+    }
+    @ViewBuilder
+    private func headlines(for category: NewsCategory) -> some View {
+        let list = Array(news.articles(for: category).prefix(3))
+        if list.isEmpty {
+            Text(news.loading.contains(category.rawValue) ? "Loading headlines" : "No headlines yet. Open News to load them.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else {
+            ForEach(list) { article in
+                row(article.title, icon: "newspaper") {
+                    path.append(article)
+                }
+            }
+        }
+    }
+    private var savedArticlesCard: some View {
+        Card(title: "Saved Articles", icon: "doc.text") {
+            if news.saved.isEmpty {
+                Text("Open an article in News and tap the bookmark icon.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(news.saved.prefix(2))) { article in
+                    row(article.title, icon: "bookmark.fill") {
+                        path.append(article)
+                    }
+                }
+                Button("Open Saved (\(news.saved.count))") { path.append(NewsSelection.saved) }
+                    .buttonStyle(.bordered)
+            }
+        }
+    }
     private var learningCard: some View {
         Card(title: "Continue Learning", icon: "graduationcap") {
             ForEach(HomeContent.topicsOfDay(), id: \.self) { topic in
@@ -134,8 +188,6 @@ struct HomeView: View {
             }
         }
     }
-
-
     private var recentChatsCard: some View {
         Card(title: "Recent Chats", icon: "bubble.left.and.bubble.right") {
             if recentPrompts.isEmpty {
@@ -153,8 +205,6 @@ struct HomeView: View {
             }
         }
     }
-
-
     private var bookmarksCard: some View {
         Card(title: "Bookmarks", icon: "bookmark") {
             if library.saved.isEmpty {
@@ -170,16 +220,12 @@ struct HomeView: View {
             }
         }
     }
-
-
     private var tipCard: some View {
         Card(title: "QA Tip of the Day", icon: "checkmark.seal") {
             Text(HomeContent.tipOfDay())
                 .font(.body)
         }
     }
-
-
     private var translateCard: some View {
         Card(title: "Quick Translate", icon: "character.bubble") {
             TextField("Text to translate", text: $translateText, axis: .vertical)
@@ -195,8 +241,6 @@ struct HomeView: View {
             .disabled(translateText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
-
-
     private var upcomingCard: some View {
         Card(title: "Coming Soon", icon: "clock") {
             ForEach(upcoming, id: \.0) { item in
@@ -212,16 +256,12 @@ struct HomeView: View {
             }
         }
     }
-
-
     private func translate(toBangla: Bool) {
         let text = translateText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         translateText = ""
         router.ask(HomeContent.translatePrompt(text, toBangla: toBangla), autoSend: true)
     }
-
-
     private func stat(_ value: Int, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text("\(value)")
@@ -232,8 +272,6 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
     }
-
-
     private func row(_ text: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {

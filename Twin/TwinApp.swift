@@ -1,6 +1,4 @@
 import SwiftUI
-
-
 @main
 struct TwinApp: App {
     @StateObject private var settings = AppSettings()
@@ -11,8 +9,7 @@ struct TwinApp: App {
     @StateObject private var learn = LearnViewModel()
     @StateObject private var voice = VoiceAssistant()
     @StateObject private var history = SearchHistory()
-
-
+    @StateObject private var news = NewsStore()
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -24,6 +21,7 @@ struct TwinApp: App {
                 .environmentObject(learn)
                 .environmentObject(voice)
                 .environmentObject(history)
+                .environmentObject(news)
         }
     }
 }
