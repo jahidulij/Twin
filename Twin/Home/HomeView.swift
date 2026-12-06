@@ -1,4 +1,5 @@
 import SwiftUI
+
 struct HomeView: View {
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var chat: ChatViewModel
@@ -6,14 +7,16 @@ struct HomeView: View {
     @EnvironmentObject var lessons: LessonStore
     @EnvironmentObject var history: SearchHistory
     @EnvironmentObject var news: NewsStore
+    @EnvironmentObject var sports: SportsStore
     @State private var translateText = ""
     @State private var showSearch = false
     @State private var searchSeed = ""
     @State private var path = NavigationPath()
+
     private let upcoming: [(String, String, String)] = [
-        ("Sports", "sportscourt", "Milestone 11"),
         ("Favorite Games", "gamecontroller", "Milestone 12")
     ]
+
     private var recentPrompts: [String] {
         var seen = Set<String>()
         var result: [String] = []
@@ -25,6 +28,7 @@ struct HomeView: View {
         }
         return result
     }
+
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
@@ -33,6 +37,7 @@ struct HomeView: View {
                     searchCard
                     voiceCard
                     newsCard
+                    sportsCard
                     aiCard
                     learningCard
                     recentChatsCard
@@ -48,6 +53,11 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
+                        path.append(SportsSelection.league(.cricket))
+                    } label: {
+                        Image(systemName: "sportscourt")
+                    }
+                    Button {
                         path.append(NewsSelection.category(.world))
                     } label: {
                         Image(systemName: "newspaper")
@@ -62,6 +72,9 @@ struct HomeView: View {
             .navigationDestination(for: NewsSelection.self) { selection in
                 NewsView(initial: selection)
             }
+            .navigationDestination(for: SportsSelection.self) { selection in
+                SportsView(initial: selection)
+            }
             .navigationDestination(for: Article.self) { article in
                 ArticleView(article: article)
             }
@@ -71,21 +84,25 @@ struct HomeView: View {
             .task {
                 await news.refresh(.world)
                 await news.refresh(.ai)
+                await sports.refresh(.cricket, mode: .scores)
             }
             .onAppear { consumeNews() }
             .onChange(of: router.pendingNews) { _, _ in consumeNews() }
         }
     }
+
     private func consumeNews() {
         guard let selection = router.pendingNews else { return }
         router.pendingNews = nil
         path = NavigationPath()
         path.append(selection)
     }
+
     private func openSearch(_ seed: String) {
         searchSeed = seed
         showSearch = true
     }
+
     private var summaryCard: some View {
         Card(title: "Today's Summary", icon: "sun.max") {
             Text(HomeContent.greeting(hour: Calendar.current.component(.hour, from: Date())))
@@ -101,6 +118,7 @@ struct HomeView: View {
             }
         }
     }
+
     private var searchCard: some View {
         Card(title: "Search", icon: "magnifyingglass") {
             Button {
@@ -124,6 +142,7 @@ struct HomeView: View {
             }
         }
     }
+
     private var voiceCard: some View {
         Card(title: "Voice Assistant", icon: "mic") {
             Text("Talk to Twin hands-free. Speak over it to interrupt.")
@@ -133,6 +152,7 @@ struct HomeView: View {
                 .buttonStyle(.borderedProminent)
         }
     }
+
     private var newsCard: some View {
         Card(title: "Daily News", icon: "newspaper") {
             headlines(for: .world)
@@ -140,6 +160,35 @@ struct HomeView: View {
                 .buttonStyle(.bordered)
         }
     }
+
+    private var sportsCard: some View {
+        Card(title: "Sports", icon: "sportscourt") {
+            let items = sports.homeMatches()
+            if items.isEmpty {
+                Text("Live scores, schedules and tables. Open Sports to load them.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(items) { match in
+                    row(summary(match), icon: match.state == .live ? "dot.radiowaves.left.and.right" : "sportscourt") {
+                        path.append(SportsSelection.league(.cricket))
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                Button("Cricket") { path.append(SportsSelection.league(.cricket)) }
+                Button("Football") { path.append(SportsSelection.league(.premier)) }
+                Button("Favorites") { path.append(SportsSelection.favorites) }
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+
+    private func summary(_ match: Match) -> String {
+        let prefix = match.state == .live ? "LIVE · " : ""
+        return "\(prefix)\(match.home) \(match.homeScore) v \(match.away) \(match.awayScore)"
+    }
+
     private var aiCard: some View {
         Card(title: "AI Updates", icon: "sparkles") {
             headlines(for: .ai)
@@ -147,6 +196,7 @@ struct HomeView: View {
                 .buttonStyle(.bordered)
         }
     }
+
     @ViewBuilder
     private func headlines(for category: NewsCategory) -> some View {
         let list = Array(news.articles(for: category).prefix(3))
@@ -162,6 +212,7 @@ struct HomeView: View {
             }
         }
     }
+
     private var savedArticlesCard: some View {
         Card(title: "Saved Articles", icon: "doc.text") {
             if news.saved.isEmpty {
@@ -179,6 +230,7 @@ struct HomeView: View {
             }
         }
     }
+
     private var learningCard: some View {
         Card(title: "Continue Learning", icon: "graduationcap") {
             ForEach(HomeContent.topicsOfDay(), id: \.self) { topic in
@@ -188,6 +240,7 @@ struct HomeView: View {
             }
         }
     }
+
     private var recentChatsCard: some View {
         Card(title: "Recent Chats", icon: "bubble.left.and.bubble.right") {
             if recentPrompts.isEmpty {
@@ -205,6 +258,7 @@ struct HomeView: View {
             }
         }
     }
+
     private var bookmarksCard: some View {
         Card(title: "Bookmarks", icon: "bookmark") {
             if library.saved.isEmpty {
@@ -220,12 +274,14 @@ struct HomeView: View {
             }
         }
     }
+
     private var tipCard: some View {
         Card(title: "QA Tip of the Day", icon: "checkmark.seal") {
             Text(HomeContent.tipOfDay())
                 .font(.body)
         }
     }
+
     private var translateCard: some View {
         Card(title: "Quick Translate", icon: "character.bubble") {
             TextField("Text to translate", text: $translateText, axis: .vertical)
@@ -241,6 +297,7 @@ struct HomeView: View {
             .disabled(translateText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
+
     private var upcomingCard: some View {
         Card(title: "Coming Soon", icon: "clock") {
             ForEach(upcoming, id: \.0) { item in
@@ -256,12 +313,14 @@ struct HomeView: View {
             }
         }
     }
+
     private func translate(toBangla: Bool) {
         let text = translateText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         translateText = ""
         router.ask(HomeContent.translatePrompt(text, toBangla: toBangla), autoSend: true)
     }
+
     private func stat(_ value: Int, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text("\(value)")
@@ -272,6 +331,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
     }
+
     private func row(_ text: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
