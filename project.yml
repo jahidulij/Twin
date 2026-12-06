@@ -19,6 +19,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ${BUNDLE_ID}
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Twin
+        INFOPLIST_KEY_NSCameraUsageDescription: "Twin uses the camera to capture photos you ask about."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Twin uses the microphone for voice conversations."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Twin converts your speech to text so it can answer you."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

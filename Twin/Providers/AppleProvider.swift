@@ -21,9 +21,20 @@ struct AppleProvider: AIProvider {
 
 
     private func transcript(_ history: [ChatMessage]) -> String {
-        let recent = history.suffix(12)
-        guard recent.count > 1 else { return recent.first?.text ?? "" }
-        let lines = recent.map { ($0.role == .user ? "User: " : "Assistant: ") + $0.text }
+        var picked: [(ChatMessage, String)] = []
+        var budget = 6000
+        for message in history.suffix(12).reversed() {
+            var body = message.modelText(vision: false)
+            if body.count > 4500 {
+                body = String(body.prefix(4500)) + "…"
+            }
+            if !picked.isEmpty && body.count > budget { break }
+            budget -= body.count
+            picked.append((message, body))
+        }
+        let ordered = Array(picked.reversed())
+        guard ordered.count > 1 else { return ordered.first?.1 ?? "" }
+        let lines = ordered.map { ($0.0.role == .user ? "User: " : "Assistant: ") + $0.1 }
         return lines.joined(separator: "\n") + "\nAssistant:"
     }
 }
