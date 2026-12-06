@@ -23,6 +23,9 @@ final class AppRouter: ObservableObject {
     @Published var pending: PendingPrompt?
     @Published var pendingTopic: String?
     @Published var showVoice = false
+    @Published var focusMessage: UUID?
+    @Published var libraryMode: LibraryMode?
+    @Published var libraryQuery = ""
 
 
     func ask(_ text: String, autoSend: Bool) {
@@ -34,5 +37,18 @@ final class AppRouter: ObservableObject {
     func learn(_ topic: String) {
         pendingTopic = topic
         tab = .learn
+    }
+
+
+    func openLibrary(mode: LibraryMode, query: String) {
+        libraryQuery = query
+        libraryMode = mode
+        tab = .library
+    }
+
+
+    func openMessage(_ id: UUID) {
+        focusMessage = id
+        tab = .chat
     }
 }

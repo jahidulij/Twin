@@ -48,6 +48,8 @@ struct ChatView: View {
                             withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
                         }
                     }
+                    .onAppear { focus(proxy) }
+                    .onChange(of: router.focusMessage) { _, _ in focus(proxy) }
                 }
 
 
@@ -236,6 +238,17 @@ struct ChatView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+
+
+    private func focus(_ proxy: ScrollViewProxy) {
+        guard router.focusMessage != nil else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard let id = router.focusMessage else { return }
+            withAnimation { proxy.scrollTo(id, anchor: .center) }
+            router.focusMessage = nil
+        }
     }
 
 

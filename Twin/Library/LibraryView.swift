@@ -11,6 +11,7 @@ enum LibraryMode: String, CaseIterable, Identifiable {
 
 
 struct LibraryView: View {
+    @EnvironmentObject var router: AppRouter
     @State private var mode: LibraryMode = .saved
     @State private var query = ""
 
@@ -36,6 +37,17 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .searchable(text: $query)
+            .onAppear { consume() }
+            .onChange(of: router.libraryMode) { _, _ in consume() }
         }
+    }
+
+
+    private func consume() {
+        guard let target = router.libraryMode else { return }
+        mode = target
+        query = router.libraryQuery
+        router.libraryMode = nil
+        router.libraryQuery = ""
     }
 }

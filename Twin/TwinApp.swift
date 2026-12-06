@@ -10,6 +10,7 @@ struct TwinApp: App {
     @StateObject private var lessons = LessonStore()
     @StateObject private var learn = LearnViewModel()
     @StateObject private var voice = VoiceAssistant()
+    @StateObject private var history = SearchHistory()
 
 
     var body: some Scene {
@@ -22,6 +23,7 @@ struct TwinApp: App {
                 .environmentObject(lessons)
                 .environmentObject(learn)
                 .environmentObject(voice)
+                .environmentObject(history)
         }
     }
 }

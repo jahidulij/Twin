@@ -6,11 +6,13 @@ struct HomeView: View {
     @EnvironmentObject var chat: ChatViewModel
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var lessons: LessonStore
+    @EnvironmentObject var history: SearchHistory
     @State private var translateText = ""
+    @State private var showSearch = false
+    @State private var searchSeed = ""
 
 
     private let upcoming: [(String, String, String)] = [
-        ("Recent Searches", "magnifyingglass", "Milestone 9"),
         ("Daily News", "newspaper", "Milestone 10"),
         ("AI Updates", "sparkles", "Milestone 10"),
         ("Saved Articles", "doc.text", "Milestone 10"),
@@ -36,6 +38,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     summaryCard
+                    searchCard
                     voiceCard
                     learningCard
                     recentChatsCard
@@ -47,7 +50,25 @@ struct HomeView: View {
                 .padding()
             }
             .navigationTitle("Home")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        openSearch("")
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                }
+            }
+            .sheet(isPresented: $showSearch) {
+                SearchView(initialQuery: searchSeed)
+            }
         }
+    }
+
+
+    private func openSearch(_ seed: String) {
+        searchSeed = seed
+        showSearch = true
     }
 
 
@@ -63,6 +84,31 @@ struct HomeView: View {
                 stat(lessons.lessons.count, "Lessons")
                 stat(library.saved.count, "Bookmarks")
                 stat(library.memories.count, "Memories")
+            }
+        }
+    }
+
+
+    private var searchCard: some View {
+        Card(title: "Search", icon: "magnifyingglass") {
+            Button {
+                openSearch("")
+            } label: {
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                    Text("Search chats, notes, lessons")
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            ForEach(Array(history.items.prefix(3)), id: \.self) { item in
+                row(item, icon: "clock.arrow.circlepath") {
+                    openSearch(item)
+                }
             }
         }
     }

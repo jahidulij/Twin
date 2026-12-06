@@ -47,4 +47,5 @@ struct RootView: View {
         .environmentObject(LessonStore())
         .environmentObject(LearnViewModel())
         .environmentObject(VoiceAssistant())
+        .environmentObject(SearchHistory())
 }
