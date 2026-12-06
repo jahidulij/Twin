@@ -15,6 +15,7 @@ struct ChatView: View {
     @State private var showCamera = false
     @State private var showFiles = false
     @State private var photoItems: [PhotosPickerItem] = []
+    @FocusState private var inputFocused: Bool
 
 
     private var canSend: Bool {
@@ -41,6 +42,7 @@ struct ChatView: View {
                         }
                         .padding()
                     }
+                    .scrollDismissesKeyboard(.interactively)
                     .onChange(of: vm.messages.count) { _, _ in
                         if let last = vm.messages.last {
                             withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
@@ -61,12 +63,12 @@ struct ChatView: View {
 
                 draftStrip
                 inputBar
-                    .fullScreenCover(isPresented: $showCamera) {
-                        CameraPicker { image in
-                            Task { await vm.attachImages([image]) }
-                        }
-                        .ignoresSafeArea()
-                    }
+            }
+            .fullScreenCover(isPresented: $showCamera) {
+                CameraPicker { image in
+                    Task { await vm.attachImages([image]) }
+                }
+                .ignoresSafeArea()
             }
             .photosPicker(isPresented: $showPhotos, selection: $photoItems, maxSelectionCount: 4, matching: .images)
             .onChange(of: photoItems) { _, items in
@@ -89,18 +91,29 @@ struct ChatView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
+                        inputFocused = false
+                        router.tab = .home
+                    } label: {
+                        Label("Back", systemImage: "chevron.left")
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        inputFocused = false
                         router.showVoice = true
                     } label: {
                         Image(systemName: "waveform")
                     }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         vm.clear()
                     } label: {
                         Image(systemName: "trash")
                     }
                     .disabled(vm.messages.isEmpty)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { inputFocused = false }
                 }
             }
             .onAppear { consumePending() }
@@ -205,6 +218,7 @@ struct ChatView: View {
 
 
             TextField("Message", text: $vm.input, axis: .vertical)
+                .focused($inputFocused)
                 .lineLimit(1...5)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -234,6 +248,7 @@ struct ChatView: View {
 
 
     private func send() {
+        inputFocused = false
         let provider = settings.makeProvider()
         let system = settings.systemPrompt(memory: library.memoryContext())
         Task { await vm.send(provider: provider, system: system) }
