@@ -9,8 +9,10 @@ struct HomeView: View {
     @EnvironmentObject var news: NewsStore
     @EnvironmentObject var sports: SportsStore
     @EnvironmentObject var games: GameStore
+    @EnvironmentObject var weather: WeatherStore
     @State private var translateText = ""
     @State private var showSearch = false
+    @State private var showWeather = false
     @State private var searchSeed = ""
     @State private var path = NavigationPath()
 
@@ -84,7 +86,11 @@ struct HomeView: View {
             .sheet(isPresented: $showSearch) {
                 SearchView(initialQuery: searchSeed)
             }
+            .sheet(isPresented: $showWeather) {
+                WeatherSheet()
+            }
             .task {
+                await weather.refresh()
                 await news.refresh(.world)
                 await news.refresh(.ai)
                 await sports.refresh(.cricket, mode: .scores)
@@ -113,12 +119,65 @@ struct HomeView: View {
             Text(Date.now.formatted(date: .complete, time: .omitted))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            weatherRow
             HStack {
                 stat(chat.messages.count, "Messages")
                 stat(lessons.lessons.count, "Lessons")
                 stat(library.saved.count, "Bookmarks")
                 stat(library.memories.count, "Memories")
             }
+        }
+    }
+
+    private var weatherRow: some View {
+        Button {
+            showWeather = true
+        } label: {
+            weatherContent
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var weatherContent: some View {
+        if weather.city == nil {
+            Label("Add your city for weather", systemImage: "cloud.sun")
+                .foregroundStyle(.secondary)
+        } else if let snapshot = weather.snapshot {
+            HStack(spacing: 12) {
+                Image(systemName: WeatherCodes.symbol(snapshot.code))
+                    .font(.title)
+                    .symbolRenderingMode(.multicolor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(WeatherFormat.degrees(snapshot.tempC, fahrenheit: weather.useFahrenheit)) · \(WeatherCodes.text(snapshot.code))")
+                        .font(.headline)
+                    Text("\(snapshot.cityName) · H \(WeatherFormat.degrees(snapshot.highC, fahrenheit: weather.useFahrenheit)) L \(WeatherFormat.degrees(snapshot.lowC, fahrenheit: weather.useFahrenheit)) · \(snapshot.rainChance)% rain")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if let advice = WeatherCodes.advice(snapshot) {
+                        Text(advice)
+                            .font(.caption)
+                    }
+                    if weather.failed {
+                        Text("Offline. Updated \(snapshot.updated.formatted(date: .omitted, time: .shortened)).")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        } else if weather.loading {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text("Loading weather")
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Label(weather.failed ? "Could not load weather. Tap to retry or change city." : "Weather", systemImage: "cloud")
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -202,7 +261,7 @@ struct HomeView: View {
 
     private var gamesCard: some View {
         Card(title: "Games", icon: "gamecontroller") {
-            ForEach(games.ordered()) { kind in
+            ForEach(Array(games.ordered().prefix(4))) { kind in
                 row("\(kind.title) · \(games.summary(kind))", icon: kind.icon) {
                     path.append(kind)
                 }
