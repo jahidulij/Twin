@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 
-
 @MainActor
 final class AppSettings: ObservableObject {
     @Published var provider: ProviderKind {
@@ -16,7 +15,9 @@ final class AppSettings: ObservableObject {
     @Published var useMemory: Bool {
         didSet { UserDefaults.standard.set(useMemory, forKey: "useMemory") }
     }
-
+    @Published var personaEnabled: Bool {
+        didSet { UserDefaults.standard.set(personaEnabled, forKey: "personaEnabled") }
+    }
 
     init() {
         let d = UserDefaults.standard
@@ -24,36 +25,36 @@ final class AppSettings: ObservableObject {
         length = ResponseLength(rawValue: d.string(forKey: "length") ?? "") ?? .short
         language = ResponseLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .auto
         useMemory = d.object(forKey: "useMemory") as? Bool ?? true
+        personaEnabled = d.object(forKey: "personaEnabled") as? Bool ?? false
     }
-
 
     func apiKey(for kind: ProviderKind) -> String {
         Keychain.get("key.\(kind.rawValue)")
     }
-
 
     func setApiKey(_ value: String, for kind: ProviderKind) {
         Keychain.set(value.trimmingCharacters(in: .whitespacesAndNewlines), for: "key.\(kind.rawValue)")
         objectWillChange.send()
     }
 
-
     func model(for kind: ProviderKind) -> String {
         let saved = UserDefaults.standard.string(forKey: "model.\(kind.rawValue)") ?? ""
         return saved.isEmpty ? kind.defaultModel : saved
     }
-
 
     func setModel(_ value: String, for kind: ProviderKind) {
         UserDefaults.standard.set(value.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "model.\(kind.rawValue)")
         objectWillChange.send()
     }
 
-
     func systemPrompt(memory: String) -> String {
-        SystemPrompt.build(length: length, language: language, memory: useMemory ? memory : "")
+        SystemPrompt.build(
+            length: length,
+            language: language,
+            memory: useMemory ? memory : "",
+            persona: personaEnabled ? PersonaStore.shared.promptSection() : ""
+        )
     }
-
 
     func makeProvider() -> any AIProvider {
         switch provider {

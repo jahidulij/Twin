@@ -1,14 +1,11 @@
 import Foundation
 
-
 enum ResponseLength: String, CaseIterable, Identifiable {
     case short
     case normal
     case detailed
 
-
     var id: String { rawValue }
-
 
     var label: String {
         switch self {
@@ -17,7 +14,6 @@ enum ResponseLength: String, CaseIterable, Identifiable {
         case .detailed: return "Detailed"
         }
     }
-
 
     var instruction: String {
         switch self {
@@ -28,15 +24,12 @@ enum ResponseLength: String, CaseIterable, Identifiable {
     }
 }
 
-
 enum ResponseLanguage: String, CaseIterable, Identifiable {
     case auto
     case english
     case bangla
 
-
     var id: String { rawValue }
-
 
     var label: String {
         switch self {
@@ -45,7 +38,6 @@ enum ResponseLanguage: String, CaseIterable, Identifiable {
         case .bangla: return "Bangla"
         }
     }
-
 
     var instruction: String {
         switch self {
@@ -56,17 +48,25 @@ enum ResponseLanguage: String, CaseIterable, Identifiable {
     }
 }
 
-
 enum SystemPrompt {
-    static func build(length: ResponseLength, language: ResponseLanguage, memory: String = "") -> String {
+    static func build(
+        length: ResponseLength,
+        language: ResponseLanguage,
+        memory: String = "",
+        persona: String = ""
+    ) -> String {
         var parts = [
             "You are Twin, a personal assistant. Be precise, intelligent, practical and professional. No filler, no motivational speeches, no unnecessary words. If a short answer is enough, give only a short answer.",
             length.instruction,
             language.instruction
         ]
-        let trimmed = memory.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            parts.append("Known facts about the user. Use them only when relevant and never recite them unprompted:\n" + trimmed)
+        let trimmedMemory = memory.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedMemory.isEmpty {
+            parts.append("Known facts about the user. Use them only when relevant and never recite them unprompted:\n" + trimmedMemory)
+        }
+        let trimmedPersona = persona.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedPersona.isEmpty {
+            parts.append("Personality mode is on. When writing or answering as the user, imitate them using these notes. Keep replies short unless asked otherwise.\n" + trimmedPersona)
         }
         return parts.joined(separator: " ")
     }
