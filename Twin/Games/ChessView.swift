@@ -122,8 +122,13 @@ struct ChessView: View {
 
             board
 
-            Button("New Game") { vm.newGame() }
-                .buttonStyle(vm.isOver ? .borderedProminent : .bordered)
+            if vm.isOver {
+                Button("New Game") { vm.newGame() }
+                    .buttonStyle(.borderedProminent)
+            } else {
+                Button("New Game") { vm.newGame() }
+                    .buttonStyle(.bordered)
+            }
 
             Text("You play White. Pawns promote to queens.")
                 .font(.footnote)

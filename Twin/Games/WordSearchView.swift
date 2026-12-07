@@ -85,8 +85,13 @@ struct WordSearchView: View {
                 Text("Done in \(Clock.text(vm.elapsed))")
                     .font(.headline)
             }
-            Button("New Puzzle") { vm.newGame() }
-                .buttonStyle(vm.finished ? .borderedProminent : .bordered)
+            if vm.finished {
+                Button("New Puzzle") { vm.newGame() }
+                    .buttonStyle(.borderedProminent)
+            } else {
+                Button("New Puzzle") { vm.newGame() }
+                    .buttonStyle(.bordered)
+            }
 
             Text("Tap the first letter, then the last letter of a word.")
                 .font(.footnote)
